@@ -34,53 +34,33 @@ PanG2P is a Python package that wraps a [Snakemake](https://snakemake.readthedoc
 
 PanG2P supports **Linux**. It needs Python >= 3.9, Snakemake >= 9, and one of two ways of providing the bioinformatics tools (BBTools, samtools, bedtools, MMseqs2, R and others):
 
-- **Apptainer/Singularity** (recommended on clusters): rules run inside a pre-built container image.
 - **Conda/Mamba/Micromamba**: each rule creates its own environment.
 
-Apptainer and conda are not pip-installable, so install one of them separately (for example `module load apptainer` on a cluster, or follow the [Apptainer](https://apptainer.org/docs/admin/main/installation.html) / [Micromamba](https://mamba.readthedocs.io/en/latest/installation/micromamba-installation.html) instructions).
+conda is not pip-installable, so install conda separately ([Micromamba](https://mamba.readthedocs.io/en/latest/installation/micromamba-installation.html) instructions).
 
 ```bash
 # Create and activate a dedicated environment
-micromamba create -n pang2p -c conda-forge -c bioconda python=3.12 "snakemake>=9" pandas pyyaml apptainer
+micromamba create -n pang2p -c conda-forge -c bioconda python=3.11 pip "snakemake>=9" 
 micromamba activate pang2p
 
 # Install PanG2P
-pip install git+https://github.com/sivasubramanics/PanG2P.git
-# or from a local clone:
-#   git clone https://github.com/sivasubramanics/PanG2P.git
-#   pip install ./PanG2P
+pip install git+https://github.com/tamu-plant-genomics/PanG2P.git
+ or from a local clone:
+   git clone https://github.com/tamu-plant-genomics/PanG2P.git
+   pip install ./PanG2P
 
 pang2p --version
 ```
 
-`conda` or `mamba` can be used instead of `micromamba` in the commands above.
-
-### macOS
-
-Apptainer does not run natively on macOS, so use `--use-conda`. Some bioconda packages are not built for Apple Silicon (`osx-arm64`). If an environment fails to solve, try Intel builds with `CONDA_SUBDIR=osx-64 pang2p ... --use-conda`.
-
-### Air-gapped systems
-
-Compute nodes often have no internet access. Pull the container image once on a machine that does, then point PanG2P at the local file:
-
-```bash
-apptainer pull pangat.sif oras://ghcr.io/sivasubramanics/pangat:f58cfca10bda
-pang2p ... --use-container --container /path/to/pangat.sif
-```
-
-The image is available from [GitHub Packages](https://github.com/sivasubramanics/PanG2P/pkgs/container/pangat). For conda mode on such systems, build the environments beforehand on a login node:
-
-```bash
-pang2p -g genomes.csv -s samples.csv --use-conda --snakemake-args --conda-create-envs-only
-```
+`conda` or `mamba` can be used instead of `micromamba` in the commands above. If using `micromamba`, make sure to install `conda` in the environment, as Snakemake uses it to create environments for each rule.
 
 ## Quick start
 
 `examples/run_test.sh` downloads a small test dataset, builds the input CSVs and runs the pipeline:
 
 ```bash
-./examples/run_test.sh --use-conda          # or --use-container on a cluster
-THREADS=8 MEM=16g ./examples/run_test.sh    # change resources
+./examples/run_test.sh                      # or --use-container on a cluster
+THREADS=8 MEM=16 ./examples/run_test.sh    # change resources
 DRY_RUN=1 ./examples/run_test.sh            # show what would run
 ```
 
@@ -114,48 +94,40 @@ Notes:
 
 ## Usage
 
+1. Build the reference Pan-Kmers from genomes:
+
 ```bash
-pang2p -g genomes.csv -s samples.csv -t 32 -m 200g -o results
+pang2p build-ref -g genomes.csv -t 32 -m 200g -b outdir
 ```
 
-Use `--skip-checks` to disable this and run rules with whatever is already on `PATH` (for example inside a Docker image that contains all tools).
-Use `--no-conda` to use the system's PATH instead of conda environments.
+Use `--noconda` to use the system's PATH instead of conda environments.
 
 Dry run to validate the workflow without executing any jobs:
 
 ```bash
-pang2p -g genomes.csv -s samples.csv -n
-```
-
-Run with Apptainer or conda explicitly:
-
-```bash
-pang2p -g genomes.csv -s samples.csv -t 32 -m 200g --use-container
-pang2p -g genomes.csv -s samples.csv -t 8 -m 16g --use-conda
+pang2p build-ref -g genomes.csv -t 32 -m 200g -b outdir --dryrun
 ```
 
 ### Command-line options
 
-| Option | Description |
-|---|---|
-| `-g, --genomes` | Genomes CSV (`id,path`) |
-| `-s, --samples` | Samples CSV (`sample_id,path`) |
-| `-o, --outdir` | Output directory [`pang2p_out`] |
-| `-t, --threads` | Threads per job |
-| `-m, --memory` | Memory for Java tools, e.g. `200g` |
-| `--skip-checks` | Skip dependency checks and environment auto-selection |
-| `--no-conda` | Use the system's PATH instead of conda environments |
-| `-n, --dry-run` | Show what would run |
-| `--unlock` | Remove a stale lock after a crashed run, then exit |
-| `--force` | Rerun everything from scratch |
-| `-k, --keep-going` | Continue independent jobs after a failure |
-| `--retries N` | Retry failed jobs N times |
-| `--ignore-changes` | On resume, rerun only when files are missing or newer |
-| `-v, --verbose` / `-q, --quiet` | Debug / warnings-only console output |
-| `--snakemake-args ...` | Pass everything after it to Snakemake unchanged (must be last) |
+| Option            | Description                                                                                   |
+|-------------------|-----------------------------------------------------------------------------------------------|
+| `--genomes`, `-g` | Path to input file with genomes FASTA file in id,path format. Header line is must. [required] |
+| `--basedir`, `-b` |  Base directory path for the project. [default: pang2p_out]                                   |
+| `--threads`, `-t` | Number of threads to use. [default: 4]                                                        |
+| `--memory`, `-m`  |   Memory allocation limit in GB. [default: 16]                                                |
+| `--noconda`       |  Disable conda environment creation and use system environment.                               |
+| `--dryrun`        |  Perform a dry run of the workflow without executing commands.                                |
+| `--force`         |  Overwrite existing output directory.                                                         |
 
 ```bash
-pang2p -g genomes.csv -s samples.csv -c my_config.yaml -t 32 -m 200g
+pang2p build-ref --genomes genomes.csv --basedir results --threads 32 --memory 200g --noconda
+```
+
+2. Genotype samples against the reference Pan-Kmers:
+
+```bash
+pang2p genotype --basedir results --samples samples.csv --threads 32 --memory 200g --noconda
 ```
 
 ## Output
@@ -163,42 +135,38 @@ pang2p -g genomes.csv -s samples.csv -c my_config.yaml -t 32 -m 200g
 Everything is written below the output directory:
 
 ```
-results/
-├── inputs/                  # validated copies of the CSVs with absolute paths
-├── pang2p_config.yaml       # effective settings of the latest run
-├── logs/
-│   ├── pang2p/run_<time>.log   # full log of each run (including Snakemake output)
-│   └── <step>/...              # per-rule logs
-├── benchmarks/              # per-rule runtime and memory
-└── work/
-    ├── 01.single_copy/
-    ├── 02.clustering/
-    ├── 03.pankmers/
-    └── 04.genotyping/
-        ├── final.genotype.tsv       # normalized genotype table
-        ├── final.GAPIT.RData        # input for GAPIT
-        ├── overall_counts.tsv.gz
-        └── overall_mapped_kmers.tsv.gz
+out/                        # Output directory
+├── 00.buildref             # Build reference processing and output directories
+│ ├── 01.single_copy        # Single-copy regions processing and output
+│ ├── 02.clustering         # Clustering output
+│ └── 03.pankmers           # Pan-k-mer reference output
+├── 01.genotype             # Genotyping processing and output directories
+│ └── testrun               # Genotyping output for the test run
+├── benchmarks              # Benchmarking output
+│ ├── 00.buildref
+│ ├── 01.genotype
+│ ├── 01.single_copy
+│ └── 03.pankmers
+├── buildref.yaml           # Build reference run configuration
+├── genomes.csv             # Input genomes CSV
+├── logs                    # Snakemake logs
+│ ├── 00.buildref
+│ ├── 01.genotype
+│ ├── 01.single_copy
+│ ├── 03.pankmers
+│ ├── pang2p.buildref.20261130_125030.log   # run log for build-ref
+│ ├── panhap.genotype.20261130_125748.log   # run log for genotyping
+│ ├── snakemake_20261130_125030.log         # Snakemake log for build-ref
+│ └── snakemake_20261130_125817.log         # Snakemake log for genotyping
+├── samples_testrun.csv             # Input samples CSV for the test run
+└── testrun.yaml                    # Genotyping run configuration for the test run
 ```
-
-## Resuming and recovering runs
-
-Re-running the same command with the same `-o` resumes the run. Finished steps are skipped and incomplete outputs are redone.
-
-| Situation | What to do |
-|---|---|
-| Job failed or was interrupted | Re-run the same command |
-| "Directory cannot be locked" after a crash | Run the command once with `--unlock`, then re-run it |
-| One bad sample or genome | Use `-k` so independent jobs finish; add `--retries 2` for flaky jobs |
-| Changed a parameter such as `--pan-kmer-size` | Affected steps rerun, and a warning lists the changed settings |
-| Changed a parameter but want to keep existing results | Use `--ignore-changes` |
-| Start over | Use `--force`, or delete `<outdir>/work` |
 
 ## Running on SLURM
 
 ### Single-node job (simplest)
 
-Install PanG2P once on a login node, pre-pull the container (see [Air-gapped systems](#air-gapped-systems)), then submit a script like this:
+Install PanG2P once on a login node, then submit a script like this:
 
 ```bash
 #!/bin/bash
@@ -210,40 +178,20 @@ Install PanG2P once on a login node, pre-pull the container (see [Air-gapped sys
 
 set -euo pipefail
 
-module load apptainer                      # site specific
-eval "$(micromamba shell hook -s bash)"
-micromamba activate pang2p
+module load Miniconda3/24.11.1 WebProxy/0000               # site specific
+source /sw/eb/sw/Miniconda3/24.11.1/etc/profile.d/conda.sh
+conda activate pang2p
 
-export APPTAINER_CACHEDIR=/scratch/$USER/apptainer_cache
-export APPTAINER_BIND=/scratch,/project    # filesystems holding your data
+pang2p build-ref -g genomes.csv -b outdir -t 32 -m 200g
+pang2p genotype -s samples.csv -b outdir -t 32 -m 200g
 
-pang2p -g genomes.csv -s samples.csv \
-    -t "$SLURM_CPUS_PER_TASK" -m 200g -o results \
-    --use-container --container /project/$USER/pang2p/pangat.sif \
-    --retries 1 --keep-going
 ```
 
 ```bash
 sbatch run_pang2p.sh
 tail -f results/logs/pang2p/run_*.log
 ```
-
-Request more `--mem` than `-m`: `-m` sets only the Java heap, and the JVM, samtools and R need additional memory. If the job is killed or reaches its time limit, resubmit the same script (add `--unlock` once if the directory is locked).
-
-### One SLURM job per rule instance
-
-Snakemake can submit each rule as its own job through the SLURM executor plugin:
-
-```bash
-pip install snakemake-executor-plugin-slurm
-
-pang2p -g genomes.csv -s samples.csv -t 16 -m 64g -o results \
-    --use-container --keep-going \
-    --snakemake-args --executor slurm --jobs 20 \
-        --default-resources slurm_account=<account> slurm_partition=<partition> runtime=240
-```
-
-This mode is experimental. In it, `-t` means threads per job, and memory requests come from `mem_mb`, which the workflow does not set, so provide it with `--default-resources mem_mb=...`. Run a dry run and a small test first.
+Request more `--mem` than `-m`: `-m` sets only the Java heap, and the JVM, samtools and R need additional memory.
 
 ## Limitations
 
@@ -252,12 +200,11 @@ This mode is experimental. In it, `-t` means threads per job, and memory request
 - **Conda environment file counts (`.snakemake/`):** using `--use-conda` creates separate Conda environments per rule and can generate many thousands of small files under `.snakemake/`. On shared filesystems or HPC clusters with strict inode or small-file quotas, prefer `--use-container` or place your work/conda cache on a filesystem with generous inode limits.
 - **Per-job parallelism:** every multithreaded rule requests the full `threads` value, so jobs generally run one after another on a single node.
 - **Intermediate files:** the workflow does not clean up intermediate files on completion. Large runs can use a lot of disk space, and manual cleanup may be needed.
-- **Platform:** Linux only. On macOS use `--use-conda`.
 
 ## Development
 
 ```bash
-git clone https://github.com/sivasubramanics/PanG2P.git
+git clone https://github.com/tamu-plant-genomics/PanG2P.git
 cd PanG2P
 pip install -e .
 ```
@@ -274,7 +221,7 @@ Licensed under the GPL-3.0 License.
 
 ## Contact
 
-For bugs and feature requests, please [open an issue](https://github.com/sivasubramanics/PanG2P/issues) on GitHub.
+For bugs and feature requests, please [open an issue](https://github.com/tamu-plant-genomics/PanG2P/issues) on GitHub.
 
 For questions or feedback, reach out to:
 

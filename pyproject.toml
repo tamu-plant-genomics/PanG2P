@@ -12,14 +12,16 @@ license = { text = "GPL-3.0" }
 dependencies = [
     "snakemake>=9",
     "pandas",
-    "pyyaml"
+    "pyyaml",
+    "typer>=0.12",
+    "rich>=13",
 ]
-classifiers = [
-    "Operating System :: POSIX :: Linux",
-]
+#classifiers = [
+#    "Operating System :: POSIX :: Linux",
+#]
 
 [project.scripts]
-pang2p = "pang2p.pang2p:main"
+pang2p = "pang2p.pang2p:app"
 
 [tool.setuptools.packages.find]
 where = ["src"]

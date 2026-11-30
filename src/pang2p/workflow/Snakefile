@@ -1,29 +1,18 @@
 from snakemake.utils import validate, min_version
 import pandas as pd
-from os import path
 from pathlib import Path
+
+min_version("9.0")
 
 BASEDIR = Path(workflow.basedir)
 SCRIPTS_DIR = BASEDIR / "scripts"
 ENV_DIR = BASEDIR / "envs"
 RULES_DIR = BASEDIR / "rules"
 
-configfile: str(BASEDIR / "config.yaml")
-
-CONTAINER = config["container"]
-
-genome_df = pd.read_csv(config["genomes"], sep=',').set_index("id").sort_index()
-genome_map = genome_df["path"].to_dict()
-
-include: RULES_DIR / "01.single_copy.smk"
-include: RULES_DIR / "02.clustering.smk"
-include: RULES_DIR / "03.pankmers.smk"
-include: RULES_DIR / "04.genotyping.smk"
-
+include: RULES_DIR / "01.buildref.smk"
+include: RULES_DIR / "02.genotype.smk"
 
 rule all:
     input:
-        "work/01.single_copy/.done",
-        "work/02.clustering/.done",
-        "work/03.pankmers/.done",
-        "work/04.genotyping/.done"
+        "00.buildref/.done",
+        "01.genotype/.done",
