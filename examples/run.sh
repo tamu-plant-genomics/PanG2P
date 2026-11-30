@@ -17,7 +17,8 @@ set -euo pipefail
 URL="https://github.com/tamu-plant-genomics/PanG2P/releases/download/v0.1.0-data/test_data.tar.gz"
 WORKDIR="${WORKDIR:-$PWD/pang2p_test}"
 THREADS="${THREADS:-4}"
-MEM="${MEM:-8g}"
+MEM="${MEM:-8}"
+LABEL="${LABEL:-default}"
 OUTDIR="${OUTDIR:-$WORKDIR/results}"
 
 command -v pang2p >/dev/null 2>&1 || {
@@ -77,14 +78,8 @@ echo "[run.sh] $n_g genomes, $n_s samples"
 EXTRA=()
 [[ "${DRY_RUN:-0}" == "1" ]] && EXTRA+=(--dry-run)
 
-pang2p \
-    -g genomes.csv \
-    -s samples.csv \
-    -t "$THREADS" \
-    -m "$MEM" \
-    -o "$OUTDIR" \
-    "${EXTRA[@]}" \
-    "$@"
+pang2p build-ref --genomes genomes.csv --basedir "$OUTDIR" --threads "$THREADS" --memory "$MEM" "${EXTRA[@]}"
+pang2p genotype --samples samples.csv --basedir "$OUTDIR" --label "$LABEL" --threads "$THREADS" --memory "$MEM" "${EXTRA[@]}"
 
 echo "[run.sh] done. Results: $OUTDIR"
-echo "[run.sh] genotype table: $OUTDIR/work/04.genotyping/final.genotype.tsv"
+echo "[run.sh] genotype table: $OUTDIR/01.genotype/$LABEL/final.genotype.tsv"
