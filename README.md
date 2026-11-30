@@ -1,3 +1,6 @@
+[![GitHub Release](https://img.shields.io/github/v/release/tamu-plant-genomics/PanG2P)](https://github.com/tamu-plant-genomics/PanG2P/releases)
+[![GitHub Downloads](https://img.shields.io/github/downloads/tamu-plant-genomics/PanG2P/total)](https://github.com/tamu-plant-genomics/PanG2P/releases)
+
 # PanG2P
 
 **PanG2P: A pangenome-informed genome-to-phenome framework for trait mapping and prediction in crop plants.**
@@ -13,7 +16,6 @@ PanG2P constructs a nonredundant haplotype block catalog from pangenome assembli
 - [Usage](#usage)
 - [Configuration](#configuration)
 - [Output](#output)
-- [Resuming and recovering runs](#resuming-and-recovering-runs)
 - [Running on SLURM](#running-on-slurm)
 - [Limitations](#limitations)
 - [Development](#development)
