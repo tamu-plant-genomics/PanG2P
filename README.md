@@ -42,7 +42,7 @@ conda is not pip-installable, so install conda separately ([Micromamba](https://
 
 ```bash
 # Create and activate a dedicated environment
-micromamba create -n pang2p -c conda-forge -c bioconda python=3.11 pip "snakemake>=9" 
+micromamba create -n pang2p -c conda-forge -c bioconda python=3.11 pip 
 micromamba activate pang2p
 
 # Install PanG2P
