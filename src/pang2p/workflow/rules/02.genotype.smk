@@ -34,15 +34,9 @@ def get_fq_files(wildcards):
     return SAMPLES[wildcards.sample]
 
 localrules:
-    Genotype_PanKmer_summarize_counts,
-    Genotype_complete,
     Genotype_PanKmer_collect_counts,
-    Genotype_PanKmer_make_intervals,
-    Genotype_PanKmer_format_intervals,
-    Genotype_PanKmer_extract_kmers,
-    Genotype_PanKmer_combine,
-    Genotype_PanKmer_count,
-    Genotype_PanKmer_complete
+    Genotype_PanKmer_normalize_counts,
+    Genotype_complete,
 
 
 rule Genotype_PanKmer_quantification:
@@ -50,7 +44,7 @@ rule Genotype_PanKmer_quantification:
         ref="00.buildref/03.pankmers/Pan_kmers.fasta",
         query=get_fq_files
     output:
-        temp("01.genotype/{label}/{sample}/bbduk.tsv")
+        "01.genotype/{label}/{sample}/count.tsv.gz"
     conda:
         ENV_DIR / "env.yaml"
     log:
@@ -75,7 +69,7 @@ rule Genotype_PanKmer_quantification:
                 case "$f" in
                     *.fq.gz|*.fastq.gz)
                         if [ ! -f "$f" ]; then
-                            echo "ERROR: Missing input FASTQ inside container: $f" >&2
+                            echo "ERROR: Missing input FASTQ: $f" >&2
                             exit 1
                         fi
                         files+=("$f")
@@ -101,47 +95,27 @@ rule Genotype_PanKmer_quantification:
                 ref={input.ref} \
                 in=stdin.fq \
                 out=/dev/null \
-                rpkm={output} \
+                rpkm=/dev/stdout \
                 nzo=f \
-                t={threads}
-        ) > {log} 2>&1
-        """
-
-rule Genotype_PanKmer_summarize_counts:
-    input:
-        "01.genotype/{label}/{sample}/bbduk.tsv"
-    output:
-        "01.genotype/{label}/{sample}/count.tsv.gz"
-    log:
-        "logs/01.genotype/{label}/summarize_{sample}.log"
-    benchmark:
-        "benchmarks/01.genotype/{label}/summarize_{sample}.tsv"
-    shell:
-        r"""
-        awk '
-        BEGIN {{ OFS="\t" }}
-
-        /^#/ {{ next }}
-
-        {{
-            if ($5 < 1)
-                next
-
-            key = $1
-            sub(/::.*/, "", key)
-            sub(/_[0-9]+$/, "", key)
-
-            n[key]++
-            sum[key] += $5
-        }}
-
-        END {{
-            for (k in n)
-                print k, n[k], sum[k]
-        }}
-        ' {input} \
-        | sort \
-        | gzip > {output}
+                t={threads} \
+            | awk '
+                BEGIN {{ OFS="\t" }}
+                /^#/ {{ next }}
+                {{
+                    if ($5 < 1) next
+                    key = $1
+                    sub(/::.*/, "", key)
+                    sub(/_[0-9]+$/, "", key)
+                    n[key]++
+                    sum[key] += $5
+                }}
+                END {{
+                    for (k in n) print k, n[k], sum[k]
+                }}
+            ' \
+            | sort \
+            | gzip > {output}
+        ) 2> {log}
         """
 
 rule Genotype_PanKmer_collect_counts:
