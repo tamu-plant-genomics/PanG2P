@@ -61,6 +61,9 @@ def buildref(
     slurm_jobs: int = typer.Option(
         100, "--slurm-jobs", help="Maximum concurrent Slurm jobs when --slurm is enabled."
     ),
+    slurm_time: int = typer.Option(
+        120, "--slurm-time", help="Time limit for Slurm jobs in minutes."
+    ),
     force: bool = typer.Option(
         False, "--force", help="Overwrite existing output directory."
     ),
@@ -167,7 +170,8 @@ def buildref(
         deployment_methods=[] if noconda else ["conda"],
         auto_unlock=True,
         slurm=slurm,
-        slurm_jobs=slurm_jobs
+        slurm_jobs=slurm_jobs,
+        slurm_time=slurm_time
     )
     raise typer.Exit(runner.run())
 
@@ -200,6 +204,9 @@ def genotype(
     ),
     slurm_jobs: int = typer.Option(
         100, "--slurm-jobs", help="Maximum concurrent Slurm jobs when --slurm is enabled."
+    ),
+    slurm_time: int = typer.Option(
+        120, "--slurm-time", help="Time limit for Slurm jobs in minutes."
     ),
     dryrun: bool = typer.Option(
         False, "--dryrun", help="Perform a dry run of the workflow without executing commands."
@@ -282,6 +289,7 @@ def genotype(
         deployment_methods=[] if noconda else ["conda"],
         auto_unlock=True,
         slurm=slurm,
-        slurm_jobs=slurm_jobs
+        slurm_jobs=slurm_jobs,
+        slurm_time=slurm_time
     )
     raise typer.Exit(runner.run())
