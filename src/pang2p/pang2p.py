@@ -175,7 +175,7 @@ def buildref(
         slurm=slurm,
         slurm_jobs=slurm_jobs,
         slurm_time=slurm_time,
-        slurm_account=slurm_sccount
+        slurm_account=slurm_account
     )
     raise typer.Exit(runner.run())
 
