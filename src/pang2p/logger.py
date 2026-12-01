@@ -195,6 +195,7 @@ class SnakemakeRunner:
         slurm: bool = False,
         slurm_jobs: int = 100,
         slurm_time: int = 120,
+        slurm_account: str | None = None,
     ):
         self.snakefile = Path(snakefile)
         self.workdir = Path(workdir)
@@ -215,6 +216,7 @@ class SnakemakeRunner:
         self.slurm = slurm
         self.slurm_jobs = slurm_jobs
         self.slurm_time = slurm_time
+        self.slurm_account = slurm_account
 
         self.rules: dict[str, RuleStatus] = {}
         self.jobs: dict[int, str] = {}
