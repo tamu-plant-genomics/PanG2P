@@ -4,6 +4,7 @@ import typer
 import yaml
 import shutil
 import subprocess
+import importlib.util
 from rich.markup import escape
 from rich.table import Table
 
@@ -36,6 +37,43 @@ REQUIRED_R_PACKAGES = [
     "optparse",
     "igraph",
 ]
+
+def check_slurm_available(logger, timeout: float = 5.0) -> bool:
+    """Verify Slurm CLI tools, daemon reachability, and Snakemake Slurm plugin."""
+    missing_bins = [cmd for cmd in ("sbatch", "sinfo") if shutil.which(cmd) is None]
+    if missing_bins:
+        logger.error(
+            f"--slurm requested, but required Slurm command(s) not found in PATH: {', '.join(missing_bins)}"
+        )
+        return False
+
+    if importlib.util.find_spec("snakemake_executor_plugin_slurm") is None:
+        logger.error(
+            "--slurm requested, but 'snakemake-executor-plugin-slurm' is not installed in the Python environment."
+        )
+        return False
+
+    try:
+        proc = subprocess.run(
+            ["sinfo", "-h"],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        logger.error(f"--slurm requested, but could not query Slurm controller ('sinfo'): {exc}")
+        return False
+
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip()
+        msg = f"--slurm requested, but 'sinfo' failed (exit {proc.returncode})"
+        if detail:
+            msg += f": {detail}"
+        logger.error(msg)
+        return False
+
+    logger.info("Slurm environment verified (--slurm).")
+    return True
 
 def check_dependencies(logger, check_r_packages: bool = True) -> bool:
     """Verify required CLI tools in PATH (and R packages if Rscript is present)."""
