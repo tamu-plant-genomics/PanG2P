@@ -338,6 +338,21 @@ class SnakemakeRunner:
 
         return res.returncode
 
+    def _sbatch_env(self, env: dict[str, str]) -> dict[str, str]:
+        """Bypass site sbatch wrappers that break argument quoting (e.g. TAMU Grace)."""
+        real = Path(os.environ.get("PANG2P_SBATCH", "/usr/bin/sbatch"))
+        current = shutil.which("sbatch", path=env.get("PATH"))
+        if not real.exists() or current is None or Path(current).resolve() == real.resolve():
+            return env
+        shim_dir = self.workdir / ".pang2p" / "bin"
+        shim_dir.mkdir(parents=True, exist_ok=True)
+        link = shim_dir / "sbatch"
+        if link.is_symlink() or link.exists():
+            link.unlink()
+        link.symlink_to(real)
+        log.debug(f"Using {real} instead of wrapper {current} for Slurm submission")
+        return {**env, "PATH": f"{shim_dir}{os.pathsep}{env.get('PATH', '')}"}
+
     # ---- command ---------------------------------------------------------- #
     def build_cmd(self) -> list[str]:
         cmd = [
@@ -440,6 +455,8 @@ class SnakemakeRunner:
         log.debug(f"Command: {escape(shlex.join(cmd))}")
 
         env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+        if self.slurm:
+            env = self._sbatch_env(env)
         self._start = time.monotonic()
         self._phase = None
         self._env_detail = ""
