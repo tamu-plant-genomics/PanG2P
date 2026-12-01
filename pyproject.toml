@@ -11,6 +11,7 @@ requires-python = ">=3.10"
 license = { text = "GPL-3.0" }
 dependencies = [
     "snakemake>=9",
+    "snakemake-executor-plugin-slurm",
     "pandas",
     "pyyaml",
     "typer>=0.12",
