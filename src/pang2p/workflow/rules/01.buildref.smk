@@ -397,7 +397,7 @@ rule BuildRef_Genome_mask:
     params:
         kmer_size = K
     resources:
-        memory = min(G_SIZE * 8, MEM_GB)
+        memory = MEM_GB
     threads:
         min(NCHROMS, workflow.cores)
     log:
@@ -422,7 +422,7 @@ rule BuildRef_Genome_count_kmers:
     log:
         "logs/00.buildref/01.single_copy/count_kmer/{genome}.log"
     resources:
-        memory = min(G_SIZE * 8, MEM_GB)
+        memory = MEM_GB
     threads:
         min(NCHROMS, workflow.cores)
     params:
