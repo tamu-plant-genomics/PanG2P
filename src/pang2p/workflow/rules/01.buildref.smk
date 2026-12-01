@@ -43,6 +43,7 @@ localrules:
     BuildRef_SingleCopy_cluster_complete,
     BuildRef_SingleCopy_complete,
     BuildRef_SingleCopy_combine,
+    BuildRef_Genome_index,
     BuildRef_Genome_symlink,
 
 rule BuildRef_complete:
