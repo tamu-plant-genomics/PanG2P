@@ -18,7 +18,7 @@ PanG2P constructs a nonredundant haplotype block catalog from pangenome assembli
 - [Output](#output)
 - [Running on SLURM](#running-on-slurm)
 - [Limitations](#limitations)
-- [Development](#development)
+- [Application (Examples)](#applications-examples)
 - [AI Assistance](#ai-assistance)
 - [License](#license)
 - [Contact](#contact)
@@ -187,25 +187,39 @@ out/                        # Output directory
 
 ### Single-node job (simplest)
 
-Install PanG2P once on a login node, then submit a script like this:
+Install PanG2P once, then submit the jobs:
 
-```bash
-#!/bin/bash
-#SBATCH --job-name=pang2p
-#SBATCH --cpus-per-task=32
-#SBATCH --mem=220G
-#SBATCH --time=48:00:00
-#SBATCH --output=slurm-%x-%j.out
+#### Part A: Build reference PanKmers for genotyping
+```
+sbatch --time 02:00:00 \
+		-c 24 \
+		--mem=124g \
+		-J pang2p_buildref \
+		-o pang2p_buildref.log \
+		-e pang2p_buildref.err \
+		-N 1 \
+		pang2p build-ref -b outdir -g /scratch/group/pgenomics/PG1/selvanayagam/work/pang2p/examples/genomes/genomes.csv \
+			--threads 24 \
+			--memory 124 \
+			--noconda \
+			--slurm
+```
 
-set -euo pipefail
-
-module load Miniconda3/24.11.1 WebProxy/0000               # site specific
-source /sw/eb/sw/Miniconda3/24.11.1/etc/profile.d/conda.sh
-conda activate pang2p
-
-pang2p build-ref -g genomes.csv -b outdir -t 32 -m 200g
-pang2p genotype -s samples.csv -b outdir -t 32 -m 200g
-
+#### Part B: Run Genotype using sequence data against the built PanKmers
+```
+sbatch --time 02:00:00 \
+		-c 24 \
+		--mem=124g \
+		-J pang2p_genotype \
+		-o pang2p_genotype.log \
+		-e pang2p_genotype.err \
+		-N 1 \
+		pang2p genotype -b outdir -s /scratch/group/pgenomics/PG1/selvanayagam/work/pang2p/examples/samples/samples.csv \
+			--label testrun \
+			--threads 24 \
+			--memory 124 \
+			--noconda \
+			--slurm
 ```
 
 ```bash
@@ -218,19 +232,35 @@ Request more `--mem` than `-m`: `-m` sets only the Java heap, and the JVM, samto
 
 - **Resource allocation:** the workflow assigns most available resources to BBTools steps. Set `max_mem` and `threads` conservatively to avoid contention, especially on shared systems.
 - **BBTools / BBDuk JVM memory:** BBTools (including `bbduk`) uses strict JVM memory management (`-m` / `max_mem`), and the JVM itself plus non-Java tools (`samtools`, `R`, etc.) require extra memory beyond the heap. Keep `-m` (`max_mem`) within your allocated memory limits (and request higher total job memory on SLURM) so jobs are not killed with out-of-memory errors.
-- **Conda environment file counts (`.snakemake/`):** using `--use-conda` creates separate Conda environments per rule and can generate many thousands of small files under `.snakemake/`. On shared filesystems or HPC clusters with strict inode or small-file quotas, prefer `--use-container` or place your work/conda cache on a filesystem with generous inode limits.
+- **Conda environment file counts (`.snakemake/`):** using `--use-conda` creates separate Conda environments and can generate **many thousands of small files** under `.snakemake/`.
 - **Per-job parallelism:** every multithreaded rule requests the full `threads` value, so jobs generally run one after another on a single node.
 - **Intermediate files:** the workflow does not clean up intermediate files on completion. Large runs can use a lot of disk space, and manual cleanup may be needed.
 
-## Development
+## Application (Examples)
 
-```bash
-git clone https://github.com/tamu-plant-genomics/PanG2P.git
-cd PanG2P
-pip install -e .
+### 1. Genome-wide association studies (GWAS) using GAPIT
+
+Assuming the GAPIT library is installed in R (refer to https://github.com/jiabowang/GAPIT)
+
+```R
+# load GAPIT library
+library(GAPIT)
+
+# load genotype data
+load("pang2p_out/01_genotyping/testrun/final.GAPIT.RData")
+
+# load phenotype data
+myY=read.table(file="phenotype.tsv", head = TRUE)
+
+# run GAPIT with multiple models
+myGAPIT <- GAPIT(
+    Y=myY[,c(1,2)],
+    GD=GD,
+    GM=GM,
+    model=c("Blink","GLM","MLM"), # choose the model(s) to run
+    file.output=T
+)
 ```
-
-The workflow lives in `src/pang2p/workflow/` (`Snakefile`, `rules/`, `scripts/`, `envs/`, `config.yaml`). The Apptainer recipe is in `container/singularity/`, and a GitHub Actions workflow builds it and pushes it to GitHub Packages. If you change the recipe, update the `container` tag in `config.yaml`.
 
 ## AI Assistance
 
