@@ -192,6 +192,8 @@ class SnakemakeRunner:
         apptainer_args: str | None = None,
         unlock: bool = False,
         auto_unlock: bool = True,
+        slurm: bool = False,
+        slurm_jobs: int = 100,
     ):
         self.snakefile = Path(snakefile)
         self.workdir = Path(workdir)
@@ -209,6 +211,8 @@ class SnakemakeRunner:
         self.apptainer_args = apptainer_args
         self.unlock = unlock
         self.auto_unlock = auto_unlock
+        self.slurm = slurm
+        self.slurm_jobs = slurm_jobs
 
         self.rules: dict[str, RuleStatus] = {}
         self.jobs: dict[int, str] = {}
@@ -282,8 +286,19 @@ class SnakemakeRunner:
             sys.executable, "-m", "snakemake",
             "--snakefile", str(self.snakefile),
             "--directory", str(self.workdir),
-            "--cores", str(self.cores),
         ]
+
+        if self.slurm:
+            mem_gb = int(self.resources.get("mem_gb", 16))
+            mem_mb = max(1024, mem_gb * 1024)
+            cmd += [
+                "--executor", "slurm",
+                "--jobs", str(self.slurm_jobs),
+                "--default-resources", f"mem_mb={mem_mb}",
+            ]
+        else:
+            cmd += ["--cores", str(self.cores)]
+
         if self.unlock:
             cmd.append("--unlock")
             return cmd + self.extra_args
@@ -313,8 +328,10 @@ class SnakemakeRunner:
             cmd += ["--apptainer-args", self.apptainer_args]
         if self.configfile:
             cmd += ["--configfile", str(self.configfile)]
-        if self.resources:
-            cmd += ["--resources", *[f"{k}={v}" for k, v in self.resources.items()]]
+        extra_resources = {k: v for k, v in self.resources.items() if k != "mem_gb"}
+        if extra_resources:
+            cmd += ["--resources", *[f"{k}={v}" for k, v in extra_resources.items()]]
+
         cmd += self.extra_args
         if self.targets:
             cmd += ["--", *self.targets]

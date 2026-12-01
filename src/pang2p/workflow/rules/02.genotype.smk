@@ -5,9 +5,13 @@ GENOTYPE_CFG = config.get("genotype", {})
 LABEL = config.get("label") or GENOTYPE_CFG.get("label") or "default"
 PAN_K = GENOTYPE_CFG.get("pan_k", 51)
 SKIP_K = GENOTYPE_CFG.get("skip_k", 5)
-MEM_GB = int(config.get("mem_gb", 4))
 K = config.get("buildref", {}).get("k", PAN_K)
 SAMPLES_CSV = config.get("samples") or GENOTYPE_CFG.get("samples")
+
+THREADS = int(config.get("threads", 4))
+MEM_GB = int(config.get("mem_gb", 4))
+MEM_MB = int(config.get("mem_mb", MEM_GB * 1024))
+XMX_GB = max(1, MEM_GB - 1) if MEM_GB > 1 else 1
 
 def load_samples_map(csv_path: str | Path | None) -> dict[str, list[str]]:
     if not csv_path:
@@ -40,11 +44,13 @@ rule Genotype_PanKmer_quantification:
     log:
         "logs/01.genotype/{label}/bbduk_{sample}.log"
     params:
-        kmer_size = PAN_K
+        kmer_size=PAN_K,
+        xmx_gb=XMX_GB
     resources:
-        memory = max(4, MEM_GB)
+        mem_mb=MEM_MB,
+        memory=MEM_GB,
     threads:
-        workflow.cores
+        THREADS
     benchmark:
         "benchmarks/01.genotype/{label}/bbduk_{sample}.tsv"
     shell:
@@ -76,7 +82,7 @@ rule Genotype_PanKmer_quantification:
 
             gzip -ckd "${{files[@]}}" \
             | bbduk.sh \
-                -Xmx{resources.memory}G \
+                -Xmx{params.xmx_gb}G \
                 -k={params.kmer_size} \
                 overwrite=t \
                 int=f \
@@ -142,7 +148,7 @@ rule Genotype_PanKmer_collect_counts:
         input_dir=f"01.genotype/{LABEL}/",
         output_dir=f"01.genotype/{LABEL}/",
     threads:
-        workflow.cores
+        THREADS
     conda:
         ENV_DIR / "env.yaml"
     log:

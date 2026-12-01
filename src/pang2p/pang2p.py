@@ -19,6 +19,7 @@ from pang2p.utils import (
     validate_samplesfile,
     seq_stat,
     check_dependencies,
+    check_slurm_available
 )
 
 app = typer.Typer(context_settings={"help_option_names": ["-h", "--help"]})
@@ -53,6 +54,12 @@ def buildref(
     ),
     dryrun: bool = typer.Option(
         False, "--dryrun", help="Perform a dry run of the workflow without executing commands."
+    ),
+    slurm: bool = typer.Option(
+        False, "--slurm", help="Submit jobs to Slurm using --threads and --memory per job."
+    ),
+    slurm_jobs: int = typer.Option(
+        100, "--slurm-jobs", help="Maximum concurrent Slurm jobs when --slurm is enabled."
     ),
     force: bool = typer.Option(
         False, "--force", help="Overwrite existing output directory."
@@ -94,6 +101,9 @@ def buildref(
             "min k count": min_k_count
         },
     )
+
+    if slurm and not check_slurm_available(log):
+        raise typer.Exit(1)
 
     if noconda:
         log.info("Conda environment creation is disabled. Using system environment for dependencies.")
@@ -156,6 +166,8 @@ def buildref(
         extra_args=extra_args,
         deployment_methods=[] if noconda else ["conda"],
         auto_unlock=True,
+        slurm=slurm,
+        slurm_jobs=slurm_jobs
     )
     raise typer.Exit(runner.run())
 
@@ -178,10 +190,16 @@ def genotype(
         False, "--noconda", help="Disable conda environment creation and use system environment."
     ),
     nthreads: int = typer.Option(
-        4, "-t", "--threads", help="Number of threads to use."
+        4, "-t", "--threads", help="Number of threads per job (or total cores locally)."
     ),
     mem_gb: int = typer.Option(
-        16, "-m", "--memory", help="Memory allocation limit in GB."
+        16, "-m", "--memory", help="Memory limit in GB per job (or total locally)."
+    ),
+    slurm: bool = typer.Option(
+        False, "--slurm", help="Submit jobs to Slurm using --threads and --memory per job."
+    ),
+    slurm_jobs: int = typer.Option(
+        100, "--slurm-jobs", help="Maximum concurrent Slurm jobs when --slurm is enabled."
     ),
     dryrun: bool = typer.Option(
         False, "--dryrun", help="Perform a dry run of the workflow without executing commands."
@@ -209,8 +227,13 @@ def genotype(
             "label": label,
             "threads": nthreads,
             "memory": f"{mem_gb} GB",
+            "slurm": slurm,
+            "slurm_jobs": slurm_jobs,
         },
     )
+
+    if slurm and not check_slurm_available(log):
+        raise typer.Exit(1)
 
     if noconda:
         log.info("Conda environment creation is disabled. Using system environment for dependencies.")
@@ -258,5 +281,7 @@ def genotype(
         extra_args=extra_args,
         deployment_methods=[] if noconda else ["conda"],
         auto_unlock=True,
+        slurm=slurm,
+        slurm_jobs=slurm_jobs
     )
     raise typer.Exit(runner.run())

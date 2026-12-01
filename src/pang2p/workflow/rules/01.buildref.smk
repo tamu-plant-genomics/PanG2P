@@ -4,7 +4,6 @@ from pathlib import Path
 BUILDREF_CFG = config.get("buildref", {})
 NCHROMS = BUILDREF_CFG.get("n_chroms", 1)
 G_SIZE = BUILDREF_CFG.get("g_size", 1)
-MEM_GB = int(config.get("mem_gb", 4))
 K = BUILDREF_CFG.get("k", 31)
 MIN_LEN = BUILDREF_CFG.get("min_len", 100)
 MAX_GAP = BUILDREF_CFG.get("max_gap", 50)
@@ -14,6 +13,11 @@ COV_MODE = BUILDREF_CFG.get("cov_mode", 1)
 PAN_K = BUILDREF_CFG.get("pan_k", 51)
 SKIP_K = BUILDREF_CFG.get("skip_k", 5)
 MIN_K_COUNT = BUILDREF_CFG.get("min_k_count", 2)
+
+THREADS = int(config.get("threads", 4))
+MEM_GB = int(config.get("mem_gb", 4))
+MEM_MB = int(config.get("mem_mb", MEM_GB * 1024))
+XMX_GB = max(1, MEM_GB - 1) if MEM_GB > 1 else 1
 
 def load_genomes_map(csv_path: str | Path) -> dict[str, str]:
     genome_to_fasta: dict[str, str] = {}
@@ -233,7 +237,10 @@ rule BuildRef_SingleCopy_cluster:
         min_seq_id = MIN_SEQ_ID,
         min_coverage = MIN_COV,
         coverage_mode = COV_MODE
-    threads: workflow.cores
+    resources:
+        mem_mb=MEM_MB,
+    threads:
+        THREADS
     log:
         "logs/00.buildref/02.clustering/mmseqs_clustering.log"
     benchmark:
@@ -255,7 +262,10 @@ rule BuildRef_SingleCopy_createdb:
         temp(directory("00.buildref/02.clustering/tmp"))
     conda:
         ENV_DIR / "env.yaml"
-    threads: workflow.cores
+    threads:
+        THREADS
+    resources:
+        mem_mb=MEM_MB,
     log:
         "logs/00.buildref/02.clustering/mmseqs_createdb.log"
     benchmark:
@@ -394,12 +404,14 @@ rule BuildRef_Genome_mask:
     output:
         temp("00.buildref/01.single_copy/{genome}.masked.fa"),
         temp("00.buildref/01.single_copy/{genome}.masked.bbduk.out")
-    params:
-        kmer_size = K
     resources:
-        memory = MEM_GB
+        mem_mb=MEM_MB,
+        memory=MEM_GB,
     threads:
-        workflow.cores
+        THREADS
+    params:
+        kmer_size=K,
+        xmx_gb=XMX_GB,
     log:
         "logs/01.single_copy/mask_genome/{genome}.log"
     conda:
@@ -407,7 +419,7 @@ rule BuildRef_Genome_mask:
     benchmark:
         "benchmarks/01.single_copy/mask_genome/{genome}.tsv"
     shell:
-        "bbduk.sh kmask='N' k={params.kmer_size} -Xmx{resources.memory}G in={input[0]} ref={input[1]} \
+        "bbduk.sh kmask='N' k={params.kmer_size} -Xmx{params.xmx_gb}G in={input[0]} ref={input[1]} \
          out={output[0]} t={threads} > {output[1]} 2> {log}"
 
 
@@ -422,16 +434,18 @@ rule BuildRef_Genome_count_kmers:
     log:
         "logs/00.buildref/01.single_copy/count_kmer/{genome}.log"
     resources:
-        memory = MEM_GB
+        mem_mb=MEM_MB,
+        memory=MEM_GB,
     threads:
-        workflow.cores
+        THREADS
     params:
         mincount=MIN_K_COUNT,
-        kmer_size=K
+        kmer_size=K,
+        xmx_gb=XMX_GB,
     benchmark:
         "benchmarks/00.buildref/01.single_copy/count_kmer/{genome}.tsv"
     shell:
-        "kmercountexact.sh -Xmx{resources.memory}G mincount={params.mincount} in={input[0]} \
+        "kmercountexact.sh -Xmx{params.xmx_gb}G mincount={params.mincount} in={input[0]} \
          out={output} k={params.kmer_size} t={threads} 2> {log}"
 
 rule BuildRef_Genome_index:
