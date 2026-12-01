@@ -349,7 +349,7 @@ class SnakemakeRunner:
         if self.slurm:
             mem_gb = int(self.resources.get("mem_gb", 16))
             mem_mb = max(1024, mem_gb * 1024)
-            default_res = [f"mem_mb={mem_mb}", f"runtime={self.slurm_time}"]
+            default_res = [f"mem_mb={mem_mb}", f"runtime={self.slurm_time}", "nodes=1"]
             acct = self._resolve_slurm_account()
             if acct:
                 default_res.append(f"slurm_account={acct}")
