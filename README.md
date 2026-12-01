@@ -121,6 +121,10 @@ pang2p build-ref -g genomes.csv -t 32 -m 200g -b outdir --dryrun
 | `--noconda`       |  Disable conda environment creation and use system environment.                               |
 | `--dryrun`        |  Perform a dry run of the workflow without executing commands.                                |
 | `--force`         |  Overwrite existing output directory.                                                         |
+| `--slurm`         |  Enable Slurm job submission for workflow execution.                                           |
+| `--slurm-jobs`    |  Maximum concurrent Slurm jobs when --slurm is enabled. [default: 100]                        |
+| `--slurm-account` |  Slurm account to use for job submission.                                                      |
+| `--slurm-time`    |  Time limit for Slurm jobs in minutes. [default: 120]                                          |
 
 ```bash
 pang2p build-ref --genomes genomes.csv --basedir results --threads 32 --memory 200g --noconda
@@ -131,6 +135,21 @@ pang2p build-ref --genomes genomes.csv --basedir results --threads 32 --memory 2
 ```bash
 pang2p genotype --basedir results --samples samples.csv --threads 32 --memory 200g --noconda
 ```
+Genotype specific command-line options:
+
+| Option            | Description                                                                                   |
+|-------------------|-----------------------------------------------------------------------------------------------|
+| `--samples`, `-s` | Path to input file with samples FASTQ files in sample_id,path format. Header line is must. [required] |
+| `--basedir`, `-b` |  Base directory path for the project. [default: pang2p_out]                                   |
+| `--threads`, `-t` | Number of threads to use. [default: 4]                                                        |
+| `--memory`, `-m`  |   Memory allocation limit in GB. [default: 16]                                                |
+| `--noconda`       |  Disable conda environment creation and use system environment.                               |
+| `--dryrun`        |  Perform a dry run of the workflow without executing commands.                                |
+| `--force`         |  Overwrite existing output directory.                                                         |
+| `--slurm`         |  Enable Slurm job submission for workflow execution.                                           |
+| `--slurm-jobs`    |  Maximum concurrent Slurm jobs when --slurm is enabled. [default: 100]                        |
+| `--slurm-account` |  Slurm account to use for job submission.                                                      |
+| `--slurm-time`    |  Time limit for Slurm jobs in minutes. [default: 120]                                          |
 
 ## Output
 
