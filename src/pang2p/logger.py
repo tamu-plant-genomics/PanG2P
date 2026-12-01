@@ -249,6 +249,60 @@ class SnakemakeRunner:
         except OSError:
             return False
 
+    def _resolve_slurm_account(self) -> str | None:
+        if self.slurm_account:
+            return self.slurm_account
+
+        env_acct = (os.environ.get("SLURM_ACCOUNT") or "").strip()
+        if env_acct:
+            return env_acct
+
+        user = (os.environ.get("USER") or "").strip()
+        if user and shutil.which("sacctmgr") is not None:
+            try:
+                proc = subprocess.run(
+                    ["sacctmgr", "-n", "-P", "show", "user", user, "format=DefaultAccount"],
+                    capture_output=True,
+                    text=True,
+                    timeout=5.0,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                proc = None
+
+            if proc and proc.returncode == 0 and proc.stdout:
+                for line in proc.stdout.splitlines():
+                    acct = line.strip().split("|")[0].strip()
+                    if acct:
+                        return acct
+
+        if shutil.which("myproject") is not None:
+            try:
+                proc = subprocess.run(
+                    ["myproject"],
+                    capture_output=True,
+                    text=True,
+                    timeout=5.0,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                proc = None
+
+            if proc and proc.returncode == 0 and proc.stdout:
+                headers: list[str] = []
+                for raw_line in proc.stdout.splitlines():
+                    line = raw_line.strip()
+                    if not line.startswith("|"):
+                        continue
+                    cells = [c.strip() for c in line.strip("|").split("|")]
+                    if not headers and "Account" in cells and "Default" in cells:
+                        headers = cells
+                        continue
+                    if headers and len(cells) == len(headers):
+                        row = dict(zip(headers, cells))
+                        if row.get("Default", "").upper() == "Y" and row.get("Account"):
+                            return row["Account"].strip()
+
+        return None
+
     def _run_unlock(self, env: dict[str, str], fh) -> int:
         unlock_cmd = [
             sys.executable, "-m", "snakemake",
@@ -293,10 +347,14 @@ class SnakemakeRunner:
         if self.slurm:
             mem_gb = int(self.resources.get("mem_gb", 16))
             mem_mb = max(1024, mem_gb * 1024)
+            default_res = [f"mem_mb={mem_mb}", f"runtime={self.slurm_time}"]
+            acct = self._resolve_slurm_account()
+            if acct:
+                default_res.append(f"slurm_account={acct}")
             cmd += [
                 "--executor", "slurm",
                 "--jobs", str(self.slurm_jobs),
-                "--default-resources", f"mem_mb={mem_mb}", f"runtime={self.slurm_time}"
+                "--default-resources", *default_res,
             ]
         else:
             cmd += ["--cores", str(self.cores)]
