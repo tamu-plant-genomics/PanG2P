@@ -355,7 +355,6 @@ class SnakemakeRunner:
                 "nodes=1",
                 "tasks=1",
             ]
-            default_res.append("slurm_extra='--ntasks=1'")
             acct = self._resolve_slurm_account()
             if acct:
                 default_res.append(f"slurm_account={acct}")
