@@ -194,6 +194,7 @@ class SnakemakeRunner:
         auto_unlock: bool = True,
         slurm: bool = False,
         slurm_jobs: int = 100,
+        slurm_time: int = 120,
     ):
         self.snakefile = Path(snakefile)
         self.workdir = Path(workdir)
@@ -213,6 +214,7 @@ class SnakemakeRunner:
         self.auto_unlock = auto_unlock
         self.slurm = slurm
         self.slurm_jobs = slurm_jobs
+        self.slurm_time = slurm_time
 
         self.rules: dict[str, RuleStatus] = {}
         self.jobs: dict[int, str] = {}
@@ -294,7 +296,7 @@ class SnakemakeRunner:
             cmd += [
                 "--executor", "slurm",
                 "--jobs", str(self.slurm_jobs),
-                "--default-resources", f"mem_mb={mem_mb}",
+                "--default-resources", f"mem_mb={mem_mb}", f"runtime={self.slurm_time}"
             ]
         else:
             cmd += ["--cores", str(self.cores)]
