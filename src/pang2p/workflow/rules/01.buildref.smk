@@ -399,7 +399,7 @@ rule BuildRef_Genome_mask:
     resources:
         memory = MEM_GB
     threads:
-        min(NCHROMS, workflow.cores)
+        workflow.cores
     log:
         "logs/01.single_copy/mask_genome/{genome}.log"
     conda:
@@ -424,7 +424,7 @@ rule BuildRef_Genome_count_kmers:
     resources:
         memory = MEM_GB
     threads:
-        min(NCHROMS, workflow.cores)
+        workflow.cores
     params:
         mincount=MIN_K_COUNT,
         kmer_size=K
