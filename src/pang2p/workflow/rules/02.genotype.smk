@@ -33,6 +33,18 @@ SAMPLE_IDS = list(SAMPLES.keys())
 def get_fq_files(wildcards):
     return SAMPLES[wildcards.sample]
 
+localrules:
+    Genotype_PanKmer_summarize_counts,
+    Genotype_complete,
+    Genotype_PanKmer_collect_counts,
+    Genotype_PanKmer_make_intervals,
+    Genotype_PanKmer_format_intervals,
+    Genotype_PanKmer_extract_kmers,
+    Genotype_PanKmer_combine,
+    Genotype_PanKmer_count,
+    Genotype_PanKmer_complete
+
+
 rule Genotype_PanKmer_quantification:
     input:
         ref="00.buildref/03.pankmers/Pan_kmers.fasta",

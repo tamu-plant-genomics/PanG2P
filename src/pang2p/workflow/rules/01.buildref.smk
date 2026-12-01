@@ -35,6 +35,16 @@ def load_genomes_map(csv_path: str | Path) -> dict[str, str]:
 GENOMES = load_genomes_map(config["genomes"])
 GENOME_IDS = list(GENOMES.keys())
 
+localrules:
+    BuildRef_complete,
+    BuildRef_PanKmer_count,
+    BuildRef_PanKmer_combine,
+    BuildRef_SingleCopy_cluster_sort,
+    BuildRef_SingleCopy_cluster_complete,
+    BuildRef_SingleCopy_complete,
+    BuildRef_SingleCopy_combine,
+    BuildRef_Genome_symlink,
+
 rule BuildRef_complete:
     input:
         "00.buildref/03.pankmers/Pan_kmers.fasta",
