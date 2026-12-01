@@ -26,7 +26,7 @@ from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
-LOGGER_NAME = "panhap"
+LOGGER_NAME = "pang2p"
 console = Console(stderr=True)  # keep stdout clean for real output
 log = logging.getLogger(LOGGER_NAME)
 
