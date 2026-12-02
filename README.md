@@ -80,12 +80,12 @@ genomeA,/data/genomes/genomeA.fa
 genomeB,/data/genomes/genomeB.fa
 ```
 
-**Samples** (`-s`): one row per sequenced sample. `path` is either a single `.fq.gz`/`.fastq.gz` file or a directory containing such files (searched recursively).
+**Samples** (`-s`): one row per sequenced sample. `path` is either a single `.fq.gz`/`.fastq.gz` file.
 
 ```csv
 sample_id,path
 sampleA,/data/reads/sampleA.fq.gz
-sampleB,/data/reads/sampleB_dir/
+sampleB,/data/reads/sampleB.fq.gz
 ```
 
 Notes:
