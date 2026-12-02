@@ -5,7 +5,7 @@
 
 **PanG2P: A pangenome-informed genome-to-phenome framework for trait mapping and prediction in crop plants.**
 
-PanG2P constructs a nonredundant haplotype block catalog from pangenome assemblies and enables scalable, alignment-free, reference-bias-free genotyping of pangenome-derived haplotypes across large populations.
+PanG2P constructs a catalog of nonredundant genomic blocks from pangenome assemblies and enables scalable, alignment-free, genotyping of pangenome-derived genomic loci across large populations.
 
 ## Table of Contents
 
@@ -27,10 +27,10 @@ PanG2P constructs a nonredundant haplotype block catalog from pangenome assembli
 
 PanG2P is a Python package that wraps a [Snakemake](https://snakemake.readthedocs.io/) workflow behind a single command, `pang2p`. The workflow has four stages:
 
-1. **Single-copy regions:** mask repeated k-mers in each genome and extract single-copy regions.
-2. **Clustering:** cluster single-copy regions across genomes with MMseqs2 and pick representatives.
-3. **Pan-k-mers:** build the pan-k-mer reference catalogue from the representatives.
-4. **Genotyping:** count pan-k-mers in each sample's reads (BBTools), then normalize and export genotype tables.
+1. **Non-redundant regions:** mask repeated regions in each genome using k-mers and extract non-redundant regions.
+2. **Clustering:** cluster non-redundant genomic regions across genomes with MMseqs2 and pick representatives.
+3. **Pangenomic sequence atlas:** build the pangenome sequence catalogue from the representatives.
+4. **Genotyping:** identify pangenome block sequences in each sample's reads (BBTools), then normalize and export genotype tables.
 
 ## Installation
 
@@ -96,7 +96,7 @@ Notes:
 
 ## Usage
 
-1. Build the reference Pan-Kmers from genomes:
+1. Build the pangenomic block catalogue from pangenomes:
 
 ```bash
 pang2p build-ref -g genomes.csv -t 32 -m 200g -b outdir
@@ -130,7 +130,7 @@ pang2p build-ref -g genomes.csv -t 32 -m 200g -b outdir --dryrun
 pang2p build-ref --genomes genomes.csv --basedir results --threads 32 --memory 200g --noconda
 ```
 
-2. Genotype samples against the reference Pan-Kmers:
+2. Genotype samples against the pangenome blocks:
 
 ```bash
 pang2p genotype --basedir results --samples samples.csv --threads 32 --memory 200g --noconda
@@ -160,21 +160,21 @@ out/                        # Output directory
 ├── 00.buildref             # Build reference processing and output directories
 │ ├── 01.single_copy        # Single-copy regions processing and output
 │ ├── 02.clustering         # Clustering output
-│ └── 03.pankmers           # Pan-k-mer reference output
+│ └── 03.panblocks          # Pangenome block reference output
 ├── 01.genotype             # Genotyping processing and output directories
 │ └── testrun               # Genotyping output for the test run
 ├── benchmarks              # Benchmarking output
 │ ├── 00.buildref
 │ ├── 01.genotype
 │ ├── 01.single_copy
-│ └── 03.pankmers
+│ └── 03.panblocks
 ├── buildref.yaml           # Build reference run configuration
 ├── genomes.csv             # Input genomes CSV
 ├── logs                    # Snakemake logs
 │ ├── 00.buildref
 │ ├── 01.genotype
 │ ├── 01.single_copy
-│ ├── 03.pankmers
+│ ├── 03.panblocks
 │ ├── pang2p.buildref.20261130_125030.log   # run log for build-ref
 │ ├── panhap.genotype.20261130_125748.log   # run log for genotyping
 │ ├── snakemake_20261130_125030.log         # Snakemake log for build-ref
@@ -189,7 +189,7 @@ out/                        # Output directory
 
 Install PanG2P once, then submit the jobs:
 
-#### Part A: Build reference PanKmers for genotyping
+#### Part A: Build reference PanBlocks from pangenomes
 ```
 sbatch --time 02:00:00 \
 		-c 24 \
@@ -205,7 +205,7 @@ sbatch --time 02:00:00 \
 			--slurm
 ```
 
-#### Part B: Run Genotype using sequence data against the built PanKmers
+#### Part B: Run Genotype using sequence data against the built PanBlocks
 ```
 sbatch --time 02:00:00 \
 		-c 24 \

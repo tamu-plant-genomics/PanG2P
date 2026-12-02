@@ -34,14 +34,15 @@ def get_fq_files(wildcards):
     return SAMPLES[wildcards.sample]
 
 localrules:
-    Genotype_PanKmer_collect_counts,
-    Genotype_PanKmer_normalize_counts,
+    Genotype_PanBlocks_collect_counts,
+    Genotype_PanBlocks_normalize_counts,
     Genotype_complete,
 
 
-rule Genotype_PanKmer_quantification:
+
+rule Genotype_PanBlocks_quantification:
     input:
-        ref="00.buildref/03.pankmers/Pan_kmers.fasta",
+        ref="00.buildref/03.panblocks/Pan_blocks.fasta",
         query=get_fq_files
     output:
         "01.genotype/{label}/{sample}/count.tsv.gz"
@@ -117,15 +118,14 @@ rule Genotype_PanKmer_quantification:
             | gzip > {output}
         ) 2> {log}
         """
-
-rule Genotype_PanKmer_collect_counts:
+rule Genotype_PanBlocks_collect_counts:
     input:
         count_files=expand(
             "01.genotype/{label}/{sample}/count.tsv.gz",
             label=[LABEL],
             sample=SAMPLE_IDS,
         ),
-        pan_kmer_counts="00.buildref/03.pankmers/Pan_count_kmers.tsv",
+        pan_kmer_counts="00.buildref/03.panblocks/Pan_count_blocks.tsv",
     output:
         "01.genotype/{label}/overall_counts.tsv.gz",
         "01.genotype/{label}/overall_mapped_kmers.tsv.gz",
@@ -146,7 +146,7 @@ rule Genotype_PanKmer_collect_counts:
         Rscript {params.script} -i {params.input_dir} -p {input.pan_kmer_counts} -o {params.output_dir} -c {threads} > {log} 2>&1
         """
 
-rule Genotype_PanKmer_normalize_counts:
+rule Genotype_PanBlocks_normalize_counts:
     input:
         overall = "01.genotype/{label}/overall_counts.tsv.gz",
         mapped = "01.genotype/{label}/overall_mapped_kmers.tsv.gz"
