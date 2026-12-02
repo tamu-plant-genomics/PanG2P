@@ -99,7 +99,7 @@ rule BuildRef_PanBlocks_count:
 rule BuildRef_PanBlocks_combine:
     input:
         expand(
-            "00.buildref/03.panblocks/{genome}_sc_block.fasta",
+            "00.buildref/03.panblocks/{genome}_sc_blocks.fasta",
             genome=GENOME_IDS
         )
     output:
@@ -118,7 +118,7 @@ rule BuildRef_PanBlocks_extract_kmers:
         fasta="00.buildref/01.single_copy/{genome}.fasta",
         bed="00.buildref/03.panblocks/{genome}_interval_formatted.bed"
     output:
-        "00.buildref/03.panblocks/{genome}_sc_kmer.fasta"
+        "00.buildref/03.panblocks/{genome}_sc_blocks.fasta"
     conda:
         ENV_DIR / "env.yaml"
     log:
