@@ -20,6 +20,5 @@ count_kmers
 complete_pankmers
 bbduk_kmer_search
 summarize_kmer_counts
-collect_kmer_counts
 normalize_kmer_counts
 genotyping_complete

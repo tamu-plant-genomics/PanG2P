@@ -37,11 +37,11 @@ GENOME_IDS = list(GENOMES.keys())
 
 localrules:
     BuildRef_complete,
-    BuildRef_PanKmer_count,
-    BuildRef_PanKmer_combine,
-    BuildRef_PanKmer_extract_kmers,
-    BuildRef_PanKmer_format_intervals,
-    BuildRef_PanKmer_make_intervals,
+    BuildRef_PanBlocks_count,
+    BuildRef_PanBlocks_combine,
+    BuildRef_PanBlocks_extract_kmers,
+    BuildRef_PanBlocks_format_intervals,
+    BuildRef_PanBlocks_make_intervals,
     BuildRef_SingleCopy_cluster_sort,
     BuildRef_SingleCopy_cluster_complete,
     BuildRef_SingleCopy_representatives,
@@ -56,28 +56,28 @@ localrules:
 
 rule BuildRef_complete:
     input:
-        "00.buildref/03.pankmers/Pan_kmers.fasta",
-        "00.buildref/03.pankmers/Pan_count_kmers.tsv"
+        "00.buildref/03.panblocks/Pan_blocks.fasta",
+        "00.buildref/03.panblocks/Pan_count_blocks.tsv"
     output:
-        "00.buildref/03.pankmers/.done"
+        "00.buildref/03.panblocks/.done"
     log:
-        "logs/00.buildref/03.pankmers/complete_pankmers.log"
+        "logs/00.buildref/03.panblocks/complete_panblocks.log"
     benchmark:
-        "benchmarks/00.buildref/03.pankmers/complete_pankmers.tsv"
+        "benchmarks/00.buildref/03.panblocks/complete_panblocks.tsv"
     shell:
         r"""
         touch {output}
         """
 
-rule BuildRef_PanKmer_count:
+rule BuildRef_PanBlocks_count:
     input:
-        "00.buildref/03.pankmers/Pan_kmers.fasta"
+        "00.buildref/03.panblocks/Pan_blocks.fasta"
     output:
-        "00.buildref/03.pankmers/Pan_count_kmers.tsv"
+        "00.buildref/03.panblocks/Pan_count_blocks.tsv"
     log:
-        "logs/00.buildref/03.pankmers/count_kmers.log"
+        "logs/00.buildref/03.panblocks/count_blocks.log"
     benchmark:
-        "benchmarks/00.buildref/03.pankmers/count_kmers.tsv"
+        "benchmarks/00.buildref/03.panblocks/count_blocks.tsv"
     shell:
         r"""
         awk '
@@ -96,36 +96,35 @@ rule BuildRef_PanKmer_count:
         | sort \
         > {output}
         """
-
-rule BuildRef_PanKmer_combine:
+rule BuildRef_PanBlocks_combine:
     input:
         expand(
-            "00.buildref/03.pankmers/{genome}_sc_kmer.fasta",
+            "00.buildref/03.panblocks/{genome}_sc_block.fasta",
             genome=GENOME_IDS
         )
     output:
-        "00.buildref/03.pankmers/Pan_kmers.fasta"
+        "00.buildref/03.panblocks/Pan_blocks.fasta"
     log:
-        "logs/03.pankmers/combine_kmers.log"
+        "logs/03.panblocks/combine_blocks.log"
     benchmark:
-        "benchmarks/03.pankmers/combine_kmers.tsv"
+        "benchmarks/03.panblocks/combine_blocks.tsv"
     shell:
         """
         cat {input} > {output}
         """
 
-rule BuildRef_PanKmer_extract_kmers:
+rule BuildRef_PanBlocks_extract_kmers:
     input:
         fasta="00.buildref/01.single_copy/{genome}.fasta",
-        bed="00.buildref/03.pankmers/{genome}_interval_formatted.bed"
+        bed="00.buildref/03.panblocks/{genome}_interval_formatted.bed"
     output:
-        "00.buildref/03.pankmers/{genome}_sc_kmer.fasta"
+        "00.buildref/03.panblocks/{genome}_sc_kmer.fasta"
     conda:
         ENV_DIR / "env.yaml"
     log:
-        "logs/00.buildref/03.pankmers/extract_kmers/{genome}.log"
+        "logs/00.buildref/03.panblocks/extract_kmers/{genome}.log"
     benchmark:
-        "benchmarks/00.buildref/03.pankmers/extract_kmers/{genome}.tsv"
+        "benchmarks/00.buildref/03.panblocks/extract_kmers/{genome}.tsv"
     shell:
         r"""
         cut -f1-4 {input.bed} \
@@ -136,19 +135,19 @@ rule BuildRef_PanKmer_extract_kmers:
             -fo {output}
         """
 
-rule BuildRef_PanKmer_format_intervals:
+rule BuildRef_PanBlocks_format_intervals:
     input:
-        "00.buildref/03.pankmers/{genome}_intervals.bed"
+        "00.buildref/03.panblocks/{genome}_intervals.bed"
     output:
-        "00.buildref/03.pankmers/{genome}_interval_formatted.bed"
+        "00.buildref/03.panblocks/{genome}_interval_formatted.bed"
     conda:
         ENV_DIR / "env.yaml"
     params:
         script=SCRIPTS_DIR / "reformat_kmer.py"
     log:
-        "logs/00.buildref/03.pankmers/format_intervals/{genome}.log"
+        "logs/00.buildref/03.panblocks/format_intervals/{genome}.log"
     benchmark:
-        "benchmarks/00.buildref/03.pankmers/format_intervals/{genome}.tsv"
+        "benchmarks/00.buildref/03.panblocks/format_intervals/{genome}.tsv"
     shell:
         r"""
         set -euo pipefail
@@ -156,20 +155,20 @@ rule BuildRef_PanKmer_format_intervals:
         python {params.script} {input} {output}
         """
 
-rule BuildRef_PanKmer_make_intervals:
+rule BuildRef_PanBlocks_make_intervals:
     input:
-        "00.buildref/03.pankmers/{genome}.tsv"
+        "00.buildref/03.panblocks/{genome}.tsv"
     output:
-        temp("00.buildref/03.pankmers/{genome}_intervals.bed")
+        temp("00.buildref/03.panblocks/{genome}_intervals.bed")
     conda:
         ENV_DIR / "env.yaml"
     params:
         kmer_size=PAN_K,
         step_size=SKIP_K
     log:
-        "logs/00.buildref/03.pankmers/make_intervals/{genome}.log"
+        "logs/00.buildref/03.panblocks/make_intervals/{genome}.log"
     benchmark:
-        "benchmarks/00.buildref/03.pankmers/make_intervals/{genome}.tsv"
+        "benchmarks/00.buildref/03.panblocks/make_intervals/{genome}.tsv"
     shell:
         r"""
         set -euo pipefail
@@ -188,11 +187,11 @@ rule BuildRef_SingleCopy_cluster_sort:
     input:
         "00.buildref/02.clustering/pan_cluster_bed_rep.txt"
     output:
-        "00.buildref/03.pankmers/{genome}.tsv"
+        "00.buildref/03.panblocks/{genome}.tsv"
     log:
-        "logs/00.buildref/03.pankmers/split_and_sort_pan_clusters/{genome}.log"
+        "logs/00.buildref/03.panblocks/split_and_sort_pan_clusters/{genome}.log"
     benchmark:
-        "benchmarks/00.buildref/03.pankmers/split_and_sort_pan_clusters/{genome}.tsv"
+        "benchmarks/00.buildref/03.panblocks/split_and_sort_pan_clusters/{genome}.tsv"
     shell:
         r"""
         mkdir -p $(dirname {output})
