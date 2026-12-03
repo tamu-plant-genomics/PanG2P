@@ -90,7 +90,7 @@ rule Genotype_PanBlocks_quantification:
             gzip -ckd "${{files[@]}}" \
             | bbduk.sh \
                 -Xmx{params.xmx_gb}G \
-                -k={params.kmer_size} \
+                k={params.kmer_size} \
                 overwrite=t \
                 int=f \
                 ref={input.ref} \
